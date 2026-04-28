@@ -1,0 +1,34 @@
+# Binaries for programs and plugins
+main
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+
+# Dependency directories (remove the block below used if you want to track dependencies)
+vendor/
+
+# Environment files
+.env
+
+# Tool-specific files
+tmp/
+bin/
+
+# IDE files
+.vscode/
+.idea/
+
+# System files
+.DS_Store
+
+# Docker logs and persistent data
+mysql-data/
+*.log

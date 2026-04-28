@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gin Web Push — API Playground</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0d1117;
+        --bg2: #161b22;
+        --bg3: #21262d;
+        --border: #30363d;
+        --text: #e6edf3;
+        --muted: #7d8590;
+        --purple: #a371f7;
+        --purple2: #6e40c9;
+        --cyan: #39d5ff;
+        --green: #3fb950;
+        --orange: #f0883e;
+        --red: #f85149;
+        --blue: #58a6ff;
+        --radius: 10px;
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* ── TOP BAR ── */
+      header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 14px 24px;
+        background: var(--bg2);
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+      .logo {
+        font-weight: 700;
+        font-size: 1.05rem;
+        background: linear-gradient(135deg, var(--purple), var(--cyan));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        white-space: nowrap;
+      }
+      .base-url-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        min-width: 220px;
+      }
+      .base-url-label {
+        font-size: 0.75rem;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      #baseUrl {
+        flex: 1;
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 6px 10px;
+        color: var(--text);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.8rem;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      #baseUrl:focus {
+        border-color: var(--purple);
+      }
+
+      /* ── LAYOUT ── */
+      .layout {
+        display: grid;
+        grid-template-columns: 240px 1fr 1fr;
+        flex: 1;
+        overflow: hidden;
+        height: calc(100vh - 57px);
+      }
+
+      /* ── SIDEBAR ── */
+      .sidebar {
+        background: var(--bg2);
+        border-right: 1px solid var(--border);
+        overflow-y: auto;
+        padding: 12px 0;
+      }
+      .sidebar-title {
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0 16px 8px;
+      }
+      .endpoint-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 16px;
+        cursor: pointer;
+        border-left: 3px solid transparent;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+      .endpoint-item:hover {
+        background: var(--bg3);
+      }
+      .endpoint-item.active {
+        background: rgba(163, 113, 247, 0.1);
+        border-left-color: var(--purple);
+      }
+      .method-badge {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 4px;
+        min-width: 38px;
+        text-align: center;
+      }
+      .method-post {
+        background: rgba(63, 185, 80, 0.15);
+        color: var(--green);
+      }
+      .endpoint-path {
+        font-size: 0.8rem;
+        color: var(--text);
+      }
+      .endpoint-desc {
+        font-size: 0.7rem;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+
+      /* ── REQUEST PANEL ── */
+      .request-panel,
+      .response-panel {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-right: 1px solid var(--border);
+      }
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg2);
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .panel-title {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+      }
+      .url-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+      }
+      .current-method {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 6px;
+      }
+      .current-url {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.78rem;
+        color: var(--blue);
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      button.send-btn {
+        background: linear-gradient(135deg, var(--purple2), var(--purple));
+        color: #fff;
+        border: none;
+        border-radius: 7px;
+        padding: 8px 20px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          opacity 0.2s,
+          transform 0.1s;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+      button.send-btn:hover {
+        opacity: 0.86;
+      }
+      button.send-btn:active {
+        transform: scale(0.97);
+      }
+      button.send-btn.loading {
+        opacity: 0.6;
+        pointer-events: none;
+      }
+
+      .tabs {
+        display: flex;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg2);
+      }
+      .tab {
+        padding: 9px 16px;
+        font-size: 0.78rem;
+        cursor: pointer;
+        color: var(--muted);
+        border-bottom: 2px solid transparent;
+        transition:
+          color 0.15s,
+          border-color 0.15s;
+      }
+      .tab.active {
+        color: var(--purple);
+        border-bottom-color: var(--purple);
+      }
+
+      .body-editor {
+        flex: 1;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      textarea.json-input {
+        flex: 1;
+        background: var(--bg);
+        color: #e6edf3;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.82rem;
+        line-height: 1.6;
+        border: none;
+        outline: none;
+        resize: none;
+        padding: 16px;
+        tab-size: 2;
+      }
+      .format-btn {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        border-radius: 6px;
+        padding: 4px 10px;
+        font-size: 0.72rem;
+        cursor: pointer;
+        transition: color 0.15s;
+        margin: 8px;
+        align-self: flex-end;
+      }
+      .format-btn:hover {
+        color: var(--text);
+      }
+
+      /* ── RESPONSE PANEL ── */
+      .response-panel {
+        border-right: none;
+      }
+      .response-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 0.75rem;
+      }
+      .status-badge {
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 700;
+        font-size: 0.8rem;
+        padding: 3px 10px;
+        border-radius: 6px;
+      }
+      .status-2xx {
+        background: rgba(63, 185, 80, 0.15);
+        color: var(--green);
+      }
+      .status-4xx {
+        background: rgba(248, 81, 73, 0.15);
+        color: var(--red);
+      }
+      .status-5xx {
+        background: rgba(240, 136, 62, 0.15);
+        color: var(--orange);
+      }
+      .resp-time {
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+
+      .copy-btn {
+        background: var(--bg3);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        border-radius: 6px;
+        padding: 4px 10px;
+        font-size: 0.72rem;
+        cursor: pointer;
+        transition: color 0.15s;
+        margin-left: auto;
+      }
+      .copy-btn:hover {
+        color: var(--text);
+      }
+
+      .response-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.8rem;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      /* JSON Syntax Highlighting */
+      .json-key {
+        color: #79c0ff;
+      }
+      .json-str {
+        color: #a5d6ff;
+      }
+      .json-num {
+        color: #f2cc60;
+      }
+      .json-bool {
+        color: var(--orange);
+      }
+      .json-null {
+        color: var(--red);
+      }
+      .json-brace {
+        color: var(--muted);
+      }
+
+      .empty-state {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        color: var(--muted);
+      }
+      .empty-icon {
+        font-size: 2.4rem;
+        opacity: 0.4;
+      }
+      .empty-state p {
+        font-size: 0.82rem;
+      }
+
+      /* ── DOCS TAB ── */
+      .docs-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        display: none;
+      }
+      .docs-content.visible {
+        display: block;
+      }
+      .docs-content h3 {
+        color: var(--purple);
+        font-size: 0.9rem;
+        margin-bottom: 8px;
+      }
+      .docs-content p,
+      .docs-content li {
+        font-size: 0.8rem;
+        color: var(--muted);
+        line-height: 1.7;
+        margin-bottom: 6px;
+      }
+      .docs-content code {
+        font-family: "JetBrains Mono", monospace;
+        background: var(--bg3);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 0.78rem;
+        color: var(--cyan);
+      }
+      .docs-section {
+        margin-bottom: 20px;
+      }
+      .field-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+      }
+      .field-table th {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        color: var(--muted);
+        letter-spacing: 0.06em;
+        text-align: left;
+        padding: 5px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      .field-table td {
+        font-size: 0.78rem;
+        padding: 6px 8px;
+        border-bottom: 1px solid rgba(48, 54, 61, 0.5);
+      }
+      .field-table td:first-child {
+        font-family: "JetBrains Mono", monospace;
+        color: var(--blue);
+      }
+      .badge-req {
+        background: rgba(248, 81, 73, 0.15);
+        color: var(--red);
+        font-size: 0.65rem;
+        padding: 1px 5px;
+        border-radius: 3px;
+      }
+      .badge-opt {
+        background: rgba(125, 133, 144, 0.15);
+        color: var(--muted);
+        font-size: 0.65rem;
+        padding: 1px 5px;
+        border-radius: 3px;
+      }
+
+      /* Spinner */
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .spinner {
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        display: none;
+      }
+      button.send-btn.loading .spinner {
+        display: block;
+      }
+
+      /* Scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 3px;
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr 1fr;
+          height: auto;
+        }
+        .sidebar {
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+          max-height: 180px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="logo">⚡ Gin Web Push</span>
+      <div class="base-url-wrap">
+        <span class="base-url-label">BASE URL</span>
+        <input id="baseUrl" type="text" value="http://192.168.50.200:8081/" />
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- ── SIDEBAR ── -->
+      <aside class="sidebar">
+        <div class="sidebar-title">Auth Endpoints</div>
+
+        <div
+          class="endpoint-item active"
+          data-id="register"
+          onclick="selectEndpoint(this, 'register')"
+        >
+          <div>
+            <span class="method-badge method-post">POST</span>
+          </div>
+          <div>
+            <div class="endpoint-path">/auth/register</div>
+            <div class="endpoint-desc">Create new account</div>
+          </div>
+        </div>
+
+        <div
+          class="endpoint-item"
+          data-id="login"
+          onclick="selectEndpoint(this, 'login')"
+        >
+          <div>
+            <span class="method-badge method-post">POST</span>
+          </div>
+          <div>
+            <div class="endpoint-path">/auth/login</div>
+            <div class="endpoint-desc">Login &amp; get JWT</div>
+          </div>
+        </div>
+
+        <div
+          class="endpoint-item"
+          data-id="oauth-google"
+          onclick="selectEndpoint(this, 'oauth-google')"
+        >
+          <div>
+            <span class="method-badge method-post">POST</span>
+          </div>
+          <div>
+            <div class="endpoint-path">/auth/oauth/google</div>
+            <div class="endpoint-desc">Google ID Token login</div>
+          </div>
+        </div>
+
+        <div
+          class="endpoint-item"
+          data-id="oauth-github"
+          onclick="selectEndpoint(this, 'oauth-github')"
+        >
+          <div>
+            <span class="method-badge method-post">POST</span>
+          </div>
+          <div>
+            <div class="endpoint-path">/auth/oauth/github</div>
+            <div class="endpoint-desc">GitHub Token login</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ── REQUEST PANEL ── -->
+      <section class="request-panel">
+        <div class="panel-header">
+          <div class="url-bar">
+            <span class="current-method method-badge method-post">POST</span>
+            <span class="current-url" id="currentUrl"
+              >/api/v1/auth/register</span
+            >
+          </div>
+          <button class="send-btn" id="sendBtn" onclick="sendRequest()">
+            <div class="spinner"></div>
+            <span class="btn-label">▶ Send</span>
+          </button>
+        </div>
+
+        <div class="tabs">
+          <div class="tab active" id="tab-body" onclick="showTab('body')">
+            Body
+          </div>
+          <div class="tab" id="tab-docs" onclick="showTab('docs')">Docs</div>
+        </div>
+
+        <div class="body-editor" id="pane-body">
+          <textarea
+            class="json-input"
+            id="jsonInput"
+            spellcheck="false"
+            placeholder="Enter JSON body..."
+          ></textarea>
+          <button class="format-btn" onclick="formatJson()">
+            ⌥ Format JSON
+          </button>
+        </div>
+
+        <div class="docs-content" id="pane-docs"></div>
+      </section>
+
+      <!-- ── RESPONSE PANEL ── -->
+      <section class="response-panel">
+        <div class="panel-header">
+          <span class="panel-title">Response</span>
+          <div class="response-meta" id="responseMeta" style="display: none">
+            <span class="status-badge" id="statusBadge"></span>
+            <span class="resp-time" id="respTime"></span>
+          </div>
+          <button
+            class="copy-btn"
+            id="copyBtn"
+            style="display: none"
+            onclick="copyResponse()"
+          >
+            ⎘ Copy
+          </button>
+        </div>
+
+        <div class="response-body" id="responseBody">
+          <div class="empty-state">
+            <div class="empty-icon">🚀</div>
+            <p>Select an endpoint and click <strong>Send</strong></p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      // ── Endpoint definitions ──────────────────────────────────────────────────────
+      const ENDPOINTS = {
+        register: {
+          path: "/api/v1/auth/register",
+          body: JSON.stringify(
+            { email: "user@example.com", password: "mypassword123" },
+            null,
+            2,
+          ),
+          docs: {
+            title: "Register — Create a new user",
+            description:
+              "Creates a new user account with email and password. The password is hashed with Argon2id before storage.",
+            request: [
+              {
+                field: "email",
+                type: "string",
+                req: true,
+                desc: "Valid email address",
+              },
+              {
+                field: "password",
+                type: "string",
+                req: true,
+                desc: "Min 6 characters",
+              },
+            ],
+            response: `{
+  "success": true,
+  "data": {
+    "message": "User registered successfully",
+    "user": {
+      "id": 1,
+      "email": "user@example.com",
+      "created_at": "2026-03-26T13:00:00Z"
+    }
+  }
+}`,
+          },
+        },
+        login: {
+          path: "/api/v1/auth/login",
+          body: JSON.stringify(
+            { email: "user@example.com", password: "mypassword123" },
+            null,
+            2,
+          ),
+          docs: {
+            title: "Login — Authenticate and get JWT",
+            description:
+              "Authenticates an email/password user and returns a signed JWT (24 h expiry). Use the token in subsequent requests as: Authorization: Bearer &lt;token&gt;",
+            request: [
+              {
+                field: "email",
+                type: "string",
+                req: true,
+                desc: "Registered email address",
+              },
+              {
+                field: "password",
+                type: "string",
+                req: true,
+                desc: "Account password",
+              },
+            ],
+            response: `{
+  "success": true,
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": {
+      "id": 1,
+      "email": "user@example.com"
+    }
+  }
+}`,
+          },
+        },
+        "oauth-google": {
+          path: "/api/v1/auth/oauth/google",
+          body: JSON.stringify(
+            { id_token: "PASTE_YOUR_GOOGLE_ID_TOKEN_HERE" },
+            null,
+            2,
+          ),
+          docs: {
+            title: "Google OAuth — Login / Register with Google",
+            description: `Send the <strong>Google ID Token</strong> obtained from the frontend Google Sign-In SDK. The backend verifies it against Google's tokeninfo endpoint, then either creates a new account or returns the existing one.
+
+<br/><br/>Frontend snippet (using Google Identity Services):
+<br/><code>google.accounts.id.initialize({ client_id: "YOUR_CLIENT_ID", callback: (r) => sendToApi(r.credential) })</code>`,
+            request: [
+              {
+                field: "id_token",
+                type: "string",
+                req: true,
+                desc: "Google ID token from Google Sign-In SDK",
+              },
+            ],
+            response: `// New user (201 Created)
+{
+  "success": true,
+  "data": {
+    "message": "Registered with Google",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": { "id": 5, "email": "you@gmail.com" }
+  }
+}
+
+// Existing user (200 OK)
+{
+  "success": true,
+  "data": {
+    "message": "Authenticated with Google",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": { "id": 5, "email": "you@gmail.com" }
+  }
+}`,
+          },
+        },
+        "oauth-github": {
+          path: "/api/v1/auth/oauth/github",
+          body: JSON.stringify(
+            { access_token: "PASTE_YOUR_GITHUB_ACCESS_TOKEN_HERE" },
+            null,
+            2,
+          ),
+          docs: {
+            title: "GitHub OAuth — Login / Register with GitHub",
+            description: `Two options:<br/>
+<strong>Option A (preferred):</strong> Exchange code for token on frontend, send <code>access_token</code>.<br/>
+<strong>Option B:</strong> Send the raw <code>code</code> from the GitHub redirect — the backend exchanges it using <code>GITHUB_CLIENT_ID</code> + <code>GITHUB_CLIENT_SECRET</code>.`,
+            request: [
+              {
+                field: "access_token",
+                type: "string",
+                req: false,
+                desc: "GitHub OAuth access token (Option A)",
+              },
+              {
+                field: "code",
+                type: "string",
+                req: false,
+                desc: "GitHub authorization code (Option B)",
+              },
+            ],
+            response: `// New user (201 Created)
+{
+  "success": true,
+  "data": {
+    "message": "Registered with GitHub",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": { "id": 7, "email": "octocat@users.noreply.github.com" }
+  }
+}`,
+          },
+        },
+      };
+
+      let currentEndpointId = "register";
+
+      // ── Select endpoint ───────────────────────────────────────────────────────────
+      function selectEndpoint(el, id) {
+        document
+          .querySelectorAll(".endpoint-item")
+          .forEach((e) => e.classList.remove("active"));
+        el.classList.add("active");
+        currentEndpointId = id;
+        const ep = ENDPOINTS[id];
+        document.getElementById("currentUrl").textContent = ep.path;
+        document.getElementById("jsonInput").value = ep.body;
+        renderDocs(ep.docs);
+        clearResponse();
+        showTab("body");
+      }
+
+      // ── Tabs ─────────────────────────────────────────────────────────────────────
+      function showTab(name) {
+        document
+          .getElementById("tab-body")
+          .classList.toggle("active", name === "body");
+        document
+          .getElementById("tab-docs")
+          .classList.toggle("active", name === "docs");
+        document.getElementById("pane-body").style.display =
+          name === "body" ? "flex" : "none";
+        document
+          .getElementById("pane-docs")
+          .classList.toggle("visible", name === "docs");
+      }
+
+      // ── Render docs ───────────────────────────────────────────────────────────────
+      function renderDocs(docs) {
+        const fields = docs.request
+          .map(
+            (f) => `
+    <tr>
+      <td>${f.field}</td>
+      <td style="color:var(--muted)">${f.type}</td>
+      <td><span class="${f.req ? "badge-req" : "badge-opt"}">${f.req ? "required" : "optional"}</span></td>
+      <td style="color:var(--muted);font-size:.75rem">${f.desc}</td>
+    </tr>`,
+          )
+          .join("");
+
+        document.getElementById("pane-docs").innerHTML = `
+    <div class="docs-section">
+      <h3>${docs.title}</h3>
+      <p>${docs.description}</p>
+    </div>
+    <div class="docs-section">
+      <h3>Request Body Fields</h3>
+      <table class="field-table">
+        <tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr>
+        ${fields}
+      </table>
+    </div>
+    <div class="docs-section">
+      <h3>Example Response</h3>
+      <div style="background:var(--bg3);border-radius:8px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:.76rem;line-height:1.65;color:var(--text);white-space:pre-wrap;overflow-x:auto">${escapeHtml(docs.response)}</div>
+    </div>`;
+      }
+
+      // ── Send request ──────────────────────────────────────────────────────────────
+      async function sendRequest() {
+        const ep = ENDPOINTS[currentEndpointId];
+        const baseUrl = document
+          .getElementById("baseUrl")
+          .value.replace(/\/$/, "");
+        const url = baseUrl + ep.path;
+        const rawBody = document.getElementById("jsonInput").value.trim();
+
+        let body;
+        try {
+          body = JSON.parse(rawBody);
+        } catch {
+          showError("Invalid JSON — please fix the request body.");
+          return;
+        }
+
+        const btn = document.getElementById("sendBtn");
+        btn.classList.add("loading");
+
+        const t0 = performance.now();
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          const elapsed = Math.round(performance.now() - t0);
+          const data = await res.json();
+          showResponse(res.status, elapsed, data);
+        } catch (err) {
+          showError(
+            "Network error: " +
+              err.message +
+              "\n\nMake sure the server is running and CORS is enabled.",
+          );
+        } finally {
+          btn.classList.remove("loading");
+        }
+      }
+
+      function showResponse(status, ms, data) {
+        const meta = document.getElementById("responseMeta");
+        const badge = document.getElementById("statusBadge");
+        const time = document.getElementById("respTime");
+        const copy = document.getElementById("copyBtn");
+
+        meta.style.display = "flex";
+        copy.style.display = "block";
+
+        const cls =
+          status < 300
+            ? "status-2xx"
+            : status < 500
+              ? "status-4xx"
+              : "status-5xx";
+        badge.className = "status-badge " + cls;
+        badge.textContent = status + " " + httpStatusText(status);
+        time.textContent = ms + " ms";
+
+        document.getElementById("responseBody").innerHTML = syntaxHighlight(
+          JSON.stringify(data, null, 2),
+        );
+      }
+
+      function showError(msg) {
+        document.getElementById("responseMeta").style.display = "none";
+        document.getElementById("copyBtn").style.display = "none";
+        document.getElementById("responseBody").innerHTML =
+          `<span style="color:var(--red);font-family:'JetBrains Mono',monospace;font-size:.8rem;white-space:pre-wrap">${escapeHtml(msg)}</span>`;
+      }
+
+      function clearResponse() {
+        document.getElementById("responseMeta").style.display = "none";
+        document.getElementById("copyBtn").style.display = "none";
+        document.getElementById("responseBody").innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">🚀</div>
+      <p>Click <strong>Send</strong> to fire the request</p>
+    </div>`;
+      }
+
+      // ── Helpers ───────────────────────────────────────────────────────────────────
+      function formatJson() {
+        try {
+          const el = document.getElementById("jsonInput");
+          el.value = JSON.stringify(JSON.parse(el.value), null, 2);
+        } catch {
+          /* ignore */
+        }
+      }
+
+      function copyResponse() {
+        const text = document.getElementById("responseBody").innerText;
+        navigator.clipboard.writeText(text).then(() => {
+          const btn = document.getElementById("copyBtn");
+          const orig = btn.textContent;
+          btn.textContent = "✓ Copied";
+          setTimeout(() => (btn.textContent = orig), 1500);
+        });
+      }
+
+      function escapeHtml(s) {
+        return s
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function syntaxHighlight(json) {
+        return escapeHtml(json).replace(
+          /("(\\u[\da-fA-F]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|[{}\[\],])/g,
+          (match) => {
+            if (/^"/.test(match)) {
+              if (/:$/.test(match))
+                return `<span class="json-key">${match}</span>`;
+              return `<span class="json-str">${match}</span>`;
+            }
+            if (/true|false/.test(match))
+              return `<span class="json-bool">${match}</span>`;
+            if (/null/.test(match))
+              return `<span class="json-null">${match}</span>`;
+            if (/[{}\[\]]/.test(match))
+              return `<span class="json-brace">${match}</span>`;
+            return `<span class="json-num">${match}</span>`;
+          },
+        );
+      }
+
+      function httpStatusText(s) {
+        const m = {
+          200: "OK",
+          201: "Created",
+          400: "Bad Request",
+          401: "Unauthorized",
+          409: "Conflict",
+          500: "Internal Server Error",
+        };
+        return m[s] || "";
+      }
+
+      // ── Keyboard shortcut ─────────────────────────────────────────────────────────
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") sendRequest();
+      });
+
+      // ── Init ──────────────────────────────────────────────────────────────────────
+      renderDocs(ENDPOINTS["register"].docs);
+      document.getElementById("jsonInput").value = ENDPOINTS["register"].body;
+    </script>
+  </body>
+</html>
